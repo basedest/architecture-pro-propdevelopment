@@ -1,0 +1,79 @@
+apiVersion: templates.gatekeeper.sh/v1
+kind: ConstraintTemplate
+metadata:
+  name: k8srunasnonroot
+spec:
+  crd:
+    spec:
+      names:
+        kind: K8sRunAsNonRoot
+      validation:
+        openAPIV3Schema:
+          type: object
+  targets:
+    - target: admission.k8s.gatekeeper.sh
+      code:
+        - engine: Rego
+          source:
+            version: "v1"
+            rego: |
+              package k8srunasnonroot
+              violation contains {"msg": msg} if {
+                sc := object.get(input.review.object.spec, "securityContext", {})
+                object.get(sc, "runAsUser", -1) == 0
+                msg := "pod: securityContext.runAsUser не может быть 0"
+              }
+              violation contains {"msg": msg} if {
+                sc := object.get(input.review.object.spec, "securityContext", {})
+                object.get(sc, "runAsNonRoot", true) == false
+                msg := "pod: securityContext.runAsNonRoot не может быть false"
+              }
+              violation contains {"msg": msg} if {
+                field := ["containers", "initContainers", "ephemeralContainers"][_]
+                container := object.get(input.review.object.spec, field, [])[_]
+                sc := object.get(container, "securityContext", {})
+                object.get(sc, "runAsUser", -1) == 0
+                msg := sprintf("%s/%s: securityContext.runAsUser не может быть 0", [field, container.name])
+              }
+              violation contains {"msg": msg} if {
+                field := ["containers", "initContainers", "ephemeralContainers"][_]
+                container := object.get(input.review.object.spec, field, [])[_]
+                sc := object.get(container, "securityContext", {})
+                object.get(sc, "runAsNonRoot", true) == false
+                msg := sprintf("%s/%s: securityContext.runAsNonRoot не может быть false", [field, container.name])
+              }
+              violation contains {"msg": msg} if {
+                field := ["containers", "initContainers", "ephemeralContainers"][_]
+                container := object.get(input.review.object.spec, field, [])[_]
+                pod_sc := object.get(input.review.object.spec, "securityContext", {})
+                sc := object.get(container, "securityContext", {})
+                object.get(sc, "runAsNonRoot", object.get(pod_sc, "runAsNonRoot", false)) != true
+                msg := sprintf("%s/%s: требуется эффективный securityContext.runAsNonRoot=true", [field, container.name])
+              }
+---
+apiVersion: templates.gatekeeper.sh/v1
+kind: ConstraintTemplate
+metadata:
+  name: k8sreadonlyroot
+spec:
+  crd:
+    spec:
+      names:
+        kind: K8sReadOnlyRoot
+      validation:
+        openAPIV3Schema:
+          type: object
+  targets:
+    - target: admission.k8s.gatekeeper.sh
+      code:
+        - engine: Rego
+          source:
+            version: "v1"
+            rego: |
+              package k8sreadonlyroot
+              violation contains {"msg": msg} if {
+                field := ["containers", "initContainers", "ephemeralContainers"][_]
+                container := object.get(input.review.object.spec, field, [])[_]
+                object.get(object.get(container, "securityContext", {}), "readOnlyRootFilesystem", false) != true
+                msg := sprintf("%s/%s: требуется securityContext.readOnlyRootFilesystem=true", [field, container.name])
+              }

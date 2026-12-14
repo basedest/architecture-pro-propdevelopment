@@ -1,0 +1,11 @@
+apiVersion: constraints.gatekeeper.sh/v1beta1
+kind: K8sNoPrivileged
+metadata:
+  name: deny-privileged
+spec:
+  enforcementAction: deny
+  match:
+    namespaces: [audit-zone]
+    kinds:
+      - apiGroups: [""]
+        kinds: [Pod]
