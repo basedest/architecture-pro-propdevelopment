@@ -1,0 +1,23 @@
+apiVersion: constraints.gatekeeper.sh/v1beta1
+kind: K8sRunAsNonRoot
+metadata:
+  name: require-nonroot
+spec:
+  enforcementAction: deny
+  match:
+    namespaces: [audit-zone]
+    kinds:
+      - apiGroups: [""]
+        kinds: [Pod]
+---
+apiVersion: constraints.gatekeeper.sh/v1beta1
+kind: K8sReadOnlyRoot
+metadata:
+  name: require-readonly-root
+spec:
+  enforcementAction: deny
+  match:
+    namespaces: [audit-zone]
+    kinds:
+      - apiGroups: [""]
+        kinds: [Pod]

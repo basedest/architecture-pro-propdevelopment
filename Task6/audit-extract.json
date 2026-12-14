@@ -1,0 +1,35 @@
+[
+  {
+    "auditID": "505adc65-e1f6-466c-8e37-ecac8d46c65f",
+    "requestReceivedTimestamp": "2026-12-14T15:07:15.105738Z",
+    "stageTimestamp": "2026-12-14T15:07:15.110867Z",
+    "stage": "ResponseComplete",
+    "verb": "create",
+    "objectRef": {
+      "resource": "pods",
+      "namespace": "audit-zone",
+      "name": "check-1797260834-2615-31352"
+    },
+    "user": {
+      "username": "minikube-user"
+    },
+    "responseStatus": {
+      "code": 403
+    },
+    "annotations": {
+      "authorization.k8s.io/decision": "allow"
+    },
+    "requestObject": {
+      "spec": {
+        "containers": [
+          {
+            "name": "nginx",
+            "securityContext": {
+              "privileged": true
+            }
+          }
+        ]
+      }
+    }
+  }
+]
